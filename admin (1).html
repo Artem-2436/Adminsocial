@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>NEXUS Admin Center</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#050507;--fill:rgba(255,255,255,.07);--edge:rgba(255,255,255,.14);--tx:#f4f4f6;--mu:rgba(255,255,255,.55);--ac:#5ff;--am:#ffb84a;--bad:#ff6b60}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(60% 40% at 15% 0%,#5ff2,transparent 70%),radial-gradient(50% 40% at 90% 100%,#ffb84a22,transparent 70%);pointer-events:none}
+main{position:relative;max-width:980px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:6px 0 2px}h1 small{font-size:12px;color:var(--mu);font-weight:400;margin-left:8px}
+.sub{color:var(--mu);margin:0 0 16px}
+.card{padding:16px;border-radius:24px;background:var(--fill);border:1px solid var(--edge);box-shadow:inset 0 1px 0 #ffffff22,0 10px 30px #0006;margin-bottom:12px}
+.login{max-width:380px;margin:12vh auto 0}
+input,select,textarea{width:100%;padding:12px 14px;margin:6px 0;border-radius:16px;border:1px solid var(--edge);background:#0008;color:inherit;font:inherit}
+textarea{resize:vertical}pre{white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;padding:10px;border-radius:14px;background:#0009;border:1px solid var(--edge);font:12px/1.45 ui-monospace,Menlo,monospace}
+button{padding:10px 14px;border-radius:16px;border:1px solid var(--edge);background:var(--fill);color:inherit;font:inherit;cursor:pointer;transition:transform .12s,background .2s}
+button:active{transform:scale(.97)}button:hover{background:#ffffff1c}
+button.pri{background:linear-gradient(135deg,#5ff,#ffb84a);color:#000;border:0;font-weight:700;width:100%;margin-top:8px}
+button.bad{border-color:#ff6b6088;color:var(--bad)}button.ok{border-color:#5ff8;color:var(--ac)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:5px;margin-bottom:12px;border-radius:22px;background:var(--fill);border:1px solid var(--edge)}
+.tabs button{flex:1;border:0;background:transparent;white-space:nowrap}.tabs button.on{background:#ffffff26;box-shadow:inset 0 1px 0 #fff3}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row label{display:flex;gap:6px;align-items:center;font-size:13px}.row input[type=checkbox]{width:auto;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.k{padding:14px;border-radius:20px;background:var(--fill);border:1px solid var(--edge);text-align:center}.k b{display:block;font-size:26px}.k small{color:var(--mu)}
+.muted{color:var(--mu);font-size:13px}.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;border:1px solid var(--edge)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);padding:11px 18px;border-radius:20px;background:#111c;border:1px solid var(--edge);opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section id="cfg" class="card login" hidden>
+    <h1>Подключение</h1><p class="sub">Адрес проекта Supabase и публичный ключ (те же, что в мессенджере).</p>
+    <input id="cUrl" placeholder="https://project.supabase.co"><input id="cKey" placeholder="anon / publishable key">
+    <button class="pri" id="cGo">Сохранить</button>
+  </section>
+
+  <section id="login" class="card login" hidden>
+    <h1>🛡 NEXUS Admin<small>Center</small></h1><p class="sub">Вход только для аккаунтов с is_admin = true.</p>
+    <input id="lU" placeholder="Логин" autocomplete="username"><input id="lP" type="password" placeholder="Пароль" autocomplete="current-password">
+    <button class="pri" id="lGo">Войти</button><p class="muted" id="lErr"></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="row" style="justify-content:space-between"><div><h1>🛡 NEXUS Admin Center</h1><p class="sub" id="who"></p></div><button id="out">Выйти</button></div>
+    <div class="tabs" id="tabs"><button class="on" data-t="u">Люди</button><button data-t="r">Жалобы</button><button data-t="s">Скрипты ботов</button><button data-t="a">Аналитика</button></div>
+    <div id="body"></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TIERS=["free","plus","pro","max"];
+const FLAGS=[["is_verified","✓ Галочка"],["is_business","Business"],["global_ban","Глобальный бан"],["shadow_ban","Теневой бан"],["no_create","Запрет ботов/каналов"],["no_media","Запрет медиа"]];
+let db=null,token=sessionStorage.getItem("nx_adm_token")||"",me=null,tt=0;
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),3200)};
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+function connect(){
+  const url=localStorage.getItem("xs_url"),key=localStorage.getItem("xs_key");
+  if(!url||!key){$("cfg").hidden=false;$("cUrl").value=url||"";return false}
+  db=window.supabase.createClient(url,key,{auth:{persistSession:false},global:{fetch:(u,o={})=>{const h=new Headers(o.headers);if(token)h.set("x-session-token",token);return fetch(u,{...o,headers:h})}}});
+  return true;
+}
+$("cGo").onclick=()=>{const u=$("cUrl").value.trim(),k=$("cKey").value.trim();if(!u.startsWith("https://")||!k){toast("Проверьте данные");return}localStorage.setItem("xs_url",u);localStorage.setItem("xs_key",k);location.reload()};
+async function A(fn,args){const {data,error}=await db.rpc(fn,args||{});if(error){toast(error.message);if(/Доступ запрещён/.test(error.message))logout(true);throw error}return data}
+$("lGo").onclick=async()=>{
+  $("lErr").textContent="";
+  const {data,error}=await db.rpc("xs_login",{p_username:$("lU").value.trim(),p_password:$("lP").value});$("lP").value="";
+  if(error||data?.error||!data?.token){$("lErr").textContent="Неверный логин или пароль";return}
+  token=data.token;sessionStorage.setItem("nx_adm_token",token);
+  try{await A("nx_admin_unlock")}catch(e){$("lErr").textContent="У аккаунта нет прав администратора";token="";sessionStorage.removeItem("nx_adm_token");return}
+  me=data.profile;start();
+};
+async function resume(){
+  if(!token)return false;
+  try{const {data}=await db.rpc("xs_me");if(!data)throw 0;me=data;await A("nx_admin_unlock");return true}catch(e){token="";sessionStorage.removeItem("nx_adm_token");return false}
+}
+function logout(silent){
+  if(db&&token)db.rpc("xs_logout").then(()=>{},()=>{});
+  token="";sessionStorage.removeItem("nx_adm_token");$("app").hidden=true;$("login").hidden=false;if(!silent)toast("Вы вышли");
+}
+$("out").onclick=()=>logout();
+function start(){$("login").hidden=true;$("app").hidden=false;$("who").textContent="@"+(me?.username||"admin")+" · сессия админки 30 минут";tab("u")}
+$("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;[...$("tabs").children].forEach(b=>b.classList.toggle("on",b===e.target));tab(t)};
+
+async function tab(t){
+  const B=$("body");B.replaceChildren();
+  if(t==="u")return users(B);if(t==="r")return reports(B);if(t==="s")return scripts(B);return stats(B);
+}
+function users(B){
+  const c=el("div","card",`<div class="row"><input id="q" placeholder="Поиск по нику, имени или ID" style="flex:1;margin:0"><button class="ok" id="go">Найти</button></div>`);
+  const R=el("div");B.append(c,R);
+  const go=async()=>{R.replaceChildren();const list=await A("nx_admin_users",{p_q:$("q").value.trim()});
+    (list||[]).forEach(u=>{
+      const d=el("div","card",`<div><b>${esc(u.display_name||u.username)}</b> <span class="muted">@${esc(u.username)} · ${esc(String(u.id))}</span>${u.is_admin?' <span class="tag">admin</span>':""}</div>
+      <select data-k="subscription_tier">${TIERS.map(x=>`<option ${u.subscription_tier===x?"selected":""}>${x}</option>`).join("")}</select>
+      <div class="row">${FLAGS.map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${u[k]?"checked":""}> ${l}</label>`).join("")}</div>
+      <div class="row" style="margin-top:10px"><button class="ok" data-a="save">Сохранить</button><button data-a="sess">Сбросить сессии</button><button class="bad" data-a="del">Удалить аккаунт</button></div>`);
+      d.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+        if(a==="save"){const p={};d.querySelectorAll("[data-k]").forEach(i=>p[i.dataset.k]=i.type==="checkbox"?i.checked:i.value);await A("nx_admin_set_user",{p_id:u.id,p});toast("Сохранено ✓")}
+        if(a==="sess"&&confirm("Сбросить все сессии @"+u.username+"?")){await A("nx_admin_reset_sessions",{p_id:u.id});toast("Сессии сброшены")}
+        if(a==="del"&&confirm("УДАЛИТЬ аккаунт @"+u.username+" навсегда?")&&prompt("Для подтверждения введите логин: "+u.username)===u.username){await A("nx_admin_delete_user",{p_id:u.id});toast("Аккаунт удалён");d.remove()}};
+      R.append(d)});if(!list?.length)R.append(el("p","muted","Никого не найдено"))};
+  $("go").onclick=go;$("q").onkeydown=e=>{if(e.key==="Enter")go()};go();
+}
+async function reports(B){
+  const list=await A("nx_admin_reports",{p_status:"open"});
+  (list||[]).forEach(r=>{const d=el("div","card",`<div><b>${esc(r.reason)}</b> · ${esc(r.target_type)} · от @${esc(r.reporter||"?")} <span class="muted">${new Date(r.created_at).toLocaleString("ru-RU")}</span></div>
+    <pre>${esc(r.preview||"(недоступно)")}</pre>${r.details?`<p class="muted">«${esc(r.details)}»</p>`:""}
+    <div class="row"><button class="ok" data-s="resolved">Решено</button><button data-s="dismissed">Отклонить</button></div>`);
+    d.onclick=async e=>{const s=e.target.dataset.s;if(!s)return;await A("nx_admin_resolve_report",{p_id:r.id,p_status:s});d.remove()};B.append(d)});
+  if(!list?.length)B.append(el("p","muted","Открытых жалоб нет ✨"));
+}
+function scripts(B){
+  const sel=el("select");[["pending","На модерации"],["approved","Одобренные"],["rejected","Отклонённые"]].forEach(([v,l])=>sel.append(new Option(l,v)));
+  const L=el("div");B.append(sel,L);
+  const load=async()=>{L.replaceChildren();const list=await A("nx_admin_scripts",{p_status:sel.value});
+    (list||[]).forEach(s=>{const d=el("div","card",`<div><b>${esc(s.name)}</b> <span class="muted">бот: ${esc(s.bot_title||"?")} · автор @${esc(s.owner||"?")}</span>
+      ${s.status==="approved"?`<span class="tag">${s.scope==="global"?"ГЛОБАЛЬНО — у всех ботов":"только этот бот"}</span>`:""}</div><pre>${esc(s.code)}</pre><div class="row"></div>`);
+      const bar=d.querySelector(".row"),act=(l,dec,cls)=>{const b=el("button",cls,l);b.onclick=async()=>{await A("nx_admin_review_script",{p_id:s.id,p_decision:dec,p_note:""});toast("Готово");load()};bar.append(b)};
+      if(s.status!=="approved"){act("✅ Одобрить только для этого бота","bot","ok");act("🌍 Одобрить глобально (для всех)","global","ok")}
+      if(s.status!=="rejected")act(s.status==="approved"?"⛔ Отозвать":"❌ Отклонить","reject","bad");
+      L.append(d)});if(!list?.length)L.append(el("p","muted","Пусто"))};
+  sel.onchange=load;load();
+}
+async function stats(B){
+  const s=await A("nx_admin_stats"),k=(v,l)=>`<div class="k"><b>${esc(v)}</b><small>${l}</small></div>`;
+  B.innerHTML=`<div class="grid">${k(s.users,"пользователей")}${k(s.messages_24h,"сообщений за сутки")}${k(s.bots,"ботов")}${k(s.channels,"каналов")}${k(s.groups,"групп")}${k(s.open_reports,"жалоб")}${k(s.pending_scripts,"скриптов ждут")}</div>
+  <p class="muted">«Онлайн сейчас» считается в мессенджере по Presence, в админке недоступен.</p>
+  <div class="card"><h3 style="margin-top:0">Объявление от NEXUS Official</h3><textarea id="bc" rows="4" maxlength="2000" placeholder="Текст для всех пользователей"></textarea><button class="pri" id="bs">📣 Отправить всем</button></div>`;
+  $("bs").onclick=async()=>{const t=$("bc").value.trim();if(!t||!confirm("Отправить объявление ВСЕМ пользователям?"))return;await A("nx_admin_broadcast",{p_text:t});$("bc").value="";toast("Отправлено в канал NEXUS Official")};
+}
+(async()=>{
+  if(!connect())return;
+  if(await resume())start();else $("login").hidden=false;
+})();
+</script>
+</body>
+</html>
