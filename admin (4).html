@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEXUS Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#07070a;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.12);--edge:rgba(255,255,255,.14);--text:#f4f4f7;--muted:#8d8d98;--acc:#f4f4f7;--on:#0a0a0c;--red:#ff453a;--grn:#34c759;--amb:#ffb340}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100dvh;background:radial-gradient(ellipse at 10% -10%,rgba(255,255,255,.09),transparent 55%),var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 60px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0 14px}
+header.top h1{margin:0;font-size:22px;letter-spacing:-.5px}
+header.top h1 small{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--card2);margin-left:6px;vertical-align:middle}
+header.top .sp{flex:1}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;border-radius:18px;background:var(--card);border:1px solid var(--edge);scrollbar-width:none}
+nav.tabs button{flex:1 0 auto;border:0;border-radius:14px;padding:9px 16px;background:transparent;color:var(--muted);font-weight:650;cursor:pointer;white-space:nowrap}
+nav.tabs button.on{background:var(--card2);color:var(--text)}
+.card{border-radius:20px;padding:16px;margin:12px 0;background:var(--card);border:1px solid var(--edge)}
+.card h2,.card h3{margin:0 0 10px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.kpi b{display:block;font-size:26px;letter-spacing:-1px}.kpi span{color:var(--muted);font-size:12px}
+input,select,textarea{width:100%;padding:11px 13px;border-radius:13px;border:1px solid var(--edge);background:rgba(0,0,0,.35);outline:none}
+input:focus,select:focus,textarea:focus{border-color:#fff7}
+.btn{border:0;border-radius:13px;padding:10px 15px;background:var(--card2);color:var(--text);font-weight:650;cursor:pointer;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn.pri{background:var(--acc);color:var(--on)}
+.btn.red{background:rgba(255,69,58,.22);color:#ff9a92}
+.btn.grn{background:rgba(52,199,89,.2);color:#8ee6a4}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input,.row>select{flex:1;min-width:140px;width:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;font-weight:700}
+td{padding:9px 8px;border-top:1px solid var(--edge);vertical-align:middle}
+.tw{overflow-x:auto}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;background:var(--card2);margin-right:4px}
+.tag.red{background:rgba(255,69,58,.25);color:#ff9a92}.tag.grn{background:rgba(52,199,89,.22);color:#8ee6a4}.tag.amb{background:rgba(255,179,64,.22);color:#ffd08a}
+.muted{color:var(--muted)}.small{font-size:12px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--edge)}
+.sw:first-of-type{border-top:0}
+.sw b{display:block}.sw small{color:var(--muted)}
+.tg{position:relative;width:52px;height:31px;flex:none;border-radius:20px;border:0;background:var(--card2);cursor:pointer;transition:.2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:.2s}
+.tg.on{background:var(--grn)}.tg.on::after{transform:translateX(21px)}
+.tg.danger.on{background:var(--red)}
+.login{max-width:380px;margin:12vh auto 0}
+.login h1{text-align:center;font-size:30px;letter-spacing:-1px}
+.login .card>*+*{margin-top:10px}
+.err{color:#ff9a92;font-size:13px;min-height:18px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+.modal .box{width:100%;max-width:440px;max-height:90dvh;overflow:auto;border-radius:22px;padding:18px;background:#15151a;border:1px solid var(--edge)}
+.modal h3{margin:0 0 12px;font-size:17px;text-transform:none;letter-spacing:0;color:var(--text)}
+.modal .box>*+*{margin-top:10px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;padding:11px 18px;border-radius:16px;background:#26262e;border:1px solid var(--edge);opacity:0;pointer-events:none;transition:.25s;max-width:90vw}
+#toast.on{opacity:1}
+.sec-on{outline:2px solid var(--red)}
+.pill{display:flex;gap:6px;flex-wrap:wrap}
+.hidden{display:none!important}
+@media(max-width:640px){.hide-s{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+let db=null,token=LS.get("nx_admin_token")||"",tab="dash",me=null,settings={};
+const TIERS=["free","plus","pro","max"];
+
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)}
+function connect(){
+  const url=LS.get("xs_url")||"",key=LS.get("xs_key")||"";
+  if(!url||!key)return false;
+  db=supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(u,o={})=>{const h=new Headers(o.headers);if(token)h.set("x-session-token",token);return fetch(u,{...o,headers:h})}}});
+  return true;
+}
+async function rpc(name,args){
+  const {data,error}=await db.rpc(name,args||{});
+  if(error){toast(error.message);throw error}
+  return data;
+}
+const fmt=t=>t?new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+
+/* ---------- вход ---------- */
+function renderLogin(msg){
+  $("#app").innerHTML=`<div class="login"><h1>NEXUS Admin</h1><div class="card">
+    ${connect()?"":`<input id="cu" placeholder="https://project.supabase.co" value="${esc(LS.get("xs_url")||"")}"><input id="ck" placeholder="anon / publishable key" value="${esc(LS.get("xs_key")||"")}">`}
+    <input id="lu" placeholder="Логин администратора" autocomplete="username">
+    <input id="lp" type="password" placeholder="Пароль" autocomplete="current-password">
+    <button class="btn pri" style="width:100%" id="lb">Войти</button>
+    <div class="err" id="le">${esc(msg||"")}</div>
+    ${db?'<button class="btn sm" id="lc">Сменить проект Supabase</button>':""}
+  </div></div>`;
+  $("#lb").onclick=doLogin;$("#lp").onkeydown=e=>{if(e.key==="Enter")doLogin()};
+  $("#lc")&&($("#lc").onclick=()=>{LS.set("xs_url",null);LS.set("xs_key",null);db=null;renderLogin()});
+}
+async function doLogin(){
+  if(!db){const u=$("#cu")?.value.trim(),k=$("#ck")?.value.trim();if(!u||!k){$("#le").textContent="Укажите проект Supabase";return}LS.set("xs_url",u);LS.set("xs_key",k);connect()}
+  $("#le").textContent="Подключение…";
+  token="";
+  const {data,error}=await db.rpc("xs_login",{p_username:$("#lu").value.trim().toLowerCase(),p_password:$("#lp").value});
+  if(error){$("#le").textContent=error.message;return}
+  if(data?.error){$("#le").textContent=data.error;return}
+  token=data.token;
+  const st=await db.rpc("nx7_state");
+  if(st.error||!st.data?.me?.admin){token="";$("#le").textContent=st.error?"Выполните SQL v2.7: "+st.error.message:"У аккаунта нет прав администратора";return}
+  LS.set("nx_admin_token",token);me=data.profile||{};start();
+}
+async function boot(){
+  if(!connect()){renderLogin();return}
+  if(token){
+    const st=await db.rpc("nx7_state");
+    if(!st.error&&st.data?.me?.admin){me={username:"admin"};return start()}
+    token="";LS.set("nx_admin_token",null);
+  }
+  renderLogin();
+}
+function logout(){token="";LS.set("nx_admin_token",null);renderLogin()}
+
+/* ---------- каркас ---------- */
+const TABS={dash:"Обзор",users:"Пользователи",chats:"Чаты и каналы",bots:"Модули ботов",set:"Настройки",log:"Журнал"};
+function start(){
+  $("#app").innerHTML=`<header class="top"><h1>NEXUS Admin<small>v2.8</small></h1><span class="sp"></span>
+    <a class="btn sm" href="index.html" style="text-decoration:none">← В мессенджер</a><button class="btn sm" id="lo">Выйти</button></header>
+    <nav class="tabs">${Object.entries(TABS).map(([k,v])=>`<button data-t="${k}" class="${k===tab?"on":""}">${v}</button>`).join("")}</nav><div id="view"></div>`;
+  $("#lo").onclick=logout;
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));show()});
+  show();
+}
+function show(){({dash:vDash,users:vUsers,chats:vChats,bots:vBots,set:vSet,log:vLog})[tab]()}
+function modal(html){
+  const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="box">${html}</div>`;
+  m.onclick=e=>{if(e.target===m)m.remove()};document.body.appendChild(m);return m;
+}
+
+/* ---------- обзор ---------- */
+async function vDash(){
+  $("#view").innerHTML='<div class="card muted">Загрузка…</div>';
+  try{
+    const [s,st]=await Promise.all([rpc("nx7_admin_stats"),rpc("nx7_admin_settings")]);settings=st;
+    const k=(n,l)=>`<div class="kpi"><b>${s[n]??0}</b><span>${l}</span></div>`;
+    $("#view").innerHTML=`${st.security_mode?'<div class="card sec-on"><b style="color:#ff9a92">🔴 РЕЖИМ БЕЗОПАСНОСТИ ВКЛЮЧЁН</b><div class="muted small">Мессенджер доступен только для чтения. Отключить можно во вкладке «Настройки».</div></div>':""}
+      <div class="card"><h2>Статистика</h2><div class="grid">${k("users","Пользователей")}${k("paid","С тарифом")}${k("banned","В бане")}${k("admins","Админов")}${k("chats","Чатов всего")}${k("groups","Групп")}${k("channels","Каналов")}${k("bots","Ботов")}${k("blocked","Заблокировано")}${k("messages","Сообщений")}${k("messages_24h","За 24 часа")}</div></div>
+      <div class="card" id="pendBox"></div><div class="card"><h2>Состояние</h2><div class="pill">
+        <span class="tag ${st.registration_enabled?"grn":"red"}">Регистрация: ${st.registration_enabled?"открыта":"закрыта"}</span>
+        <span class="tag ${st.login_enabled?"grn":"red"}">Вход: ${st.login_enabled?"открыт":"закрыт"}</span>
+        <span class="tag ${st.security_mode?"red":"grn"}">Безопасность: ${st.security_mode?"ВКЛ":"выкл"}</span>
+        <span class="tag ${st.maintenance?"amb":"grn"}">Тех. работы: ${st.maintenance?"да":"нет"}</span></div></div>`;
+    rpc("nx7_admin_scripts",{p_status:"pending"}).then(r=>{const b=$("#pendBox");if(!b)return;b.innerHTML=r.length?`<h2>Требует внимания</h2><button class="btn" onclick="tab='bots';start()">⏳ Модулей ботов на модерации: ${r.length} →</button>`:"";if(!r.length)b.remove()}).catch(()=>{$("#pendBox")?.remove()});
+  }catch(e){}
+}
+
+/* ---------- пользователи ---------- */
+let uQ="",uPage=0;
+async function vUsers(){
+  $("#view").innerHTML=`<div class="card"><div class="row"><input id="uq" placeholder="Поиск: логин, имя или ID" value="${esc(uQ)}"><button class="btn pri" id="us">Найти</button></div></div><div id="ul"></div>`;
+  $("#us").onclick=()=>{uQ=$("#uq").value.trim();uPage=0;loadUsers()};$("#uq").onkeydown=e=>{if(e.key==="Enter")$("#us").click()};
+  loadUsers();
+}
+async function loadUsers(){
+  $("#ul").innerHTML='<div class="card muted">Загрузка…</div>';
+  try{
+    const rows=await rpc("nx7_admin_users",{p_q:uQ,p_limit:30,p_offset:uPage*30});
+    window._users=Object.fromEntries(rows.map(u=>[u.id,u]));
+    $("#ul").innerHTML=`<div class="card tw"><table><thead><tr><th>Пользователь</th><th>Тариф</th><th>Статус</th><th class="hide-s">Создан</th><th></th></tr></thead><tbody>
+      ${rows.map(u=>{const banned=u.is_banned&&(!u.banned_until||new Date(u.banned_until)>new Date());return `<tr>
+        <td><b>${esc(u.display_name||u.username)}</b> <span class="muted small">@${esc(u.username)}</span></td>
+        <td><span class="tag ${(u.subscription_tier||"free")==="free"?"":"amb"}">${esc(u.subscription_tier||"free")}</span>${u.tier_until?`<div class="muted small">до ${fmt(u.tier_until)}</div>`:""}</td>
+        <td>${u.is_nx_admin?'<span class="tag grn">admin</span>':""}${banned?`<span class="tag red">бан</span>${u.banned_until?`<div class="muted small">до ${fmt(u.banned_until)}</div>`:""}`:""}</td>
+        <td class="hide-s muted small">${fmt(u.created_at)}</td>
+        <td style="text-align:right"><button class="btn sm" onclick="userMenu('${u.id}')">Действия</button></td></tr>`}).join("")||'<tr><td colspan="5" class="muted">Никого не найдено</td></tr>'}</tbody></table>
+      <div class="row" style="margin-top:10px"><button class="btn sm" ${uPage?"":"disabled"} onclick="uPage--;loadUsers()">←</button><span class="muted small">стр. ${uPage+1}</span><button class="btn sm" ${rows.length<30?"disabled":""} onclick="uPage++;loadUsers()">→</button></div></div>`;
+  }catch(e){$("#ul").innerHTML='<div class="card muted">Не удалось загрузить</div>'}
+}
+function userMenu(id){
+  const u=_users[id];if(!u)return;
+  const banned=u.is_banned&&(!u.banned_until||new Date(u.banned_until)>new Date());
+  const m=modal(`<h3>${esc(u.display_name||u.username)} <span class="muted small">@${esc(u.username)}</span></h3>
+    <div class="muted small">ID: ${esc(u.id)}</div>
+    <div class="row">${banned?'<button class="btn grn" id="a-unban">Снять бан</button>':'<button class="btn red" id="a-ban">⛔ Забанить</button>'}
+      <button class="btn" id="a-tier">💎 Выдать тариф</button>
+      <button class="btn" id="a-out">Завершить сессии</button>
+      <button class="btn" id="a-adm">${u.is_nx_admin?"Снять админа":"Сделать админом"}</button>
+      <button class="btn red" id="a-st">Удалить истории</button></div>`);
+  const done=()=>{m.remove();loadUsers()};
+  const run=async(fn,msg)=>{try{await fn();toast(msg);done()}catch(e){}};
+  $("#a-ban")&&($("#a-ban").onclick=()=>{m.remove();banDialog(u)});
+  $("#a-unban")&&($("#a-unban").onclick=()=>run(()=>rpc("nx7_admin_set_ban",{p_user:u.id,p_ban:false}),"Бан снят"));
+  $("#a-tier").onclick=()=>{m.remove();tierDialog(u)};
+  $("#a-out").onclick=()=>run(()=>rpc("nx7_admin_logout_user",{p_user:u.id}),"Сессии завершены");
+  $("#a-adm").onclick=()=>run(()=>rpc("nx7_admin_set_admin",{p_user:u.id,p_admin:!u.is_nx_admin}),"Готово");
+  $("#a-st").onclick=()=>confirm("Удалить все истории пользователя?")&&run(()=>rpc("nx7_admin_clear_stories",{p_user:u.id}),"Истории удалены");
+}
+function banDialog(u){
+  const m=modal(`<h3>Бан: @${esc(u.username)}</h3><input id="br" placeholder="Причина (увидит пользователь)">
+    <select id="bh"><option value="">Навсегда</option><option value="1">1 час</option><option value="24">1 день</option><option value="168">7 дней</option><option value="720">30 дней</option></select>
+    <div class="row"><button class="btn red" id="bok">Забанить</button><button class="btn" id="bno">Отмена</button></div>`);
+  $("#bno").onclick=()=>m.remove();
+  $("#bok").onclick=async()=>{try{await rpc("nx7_admin_set_ban",{p_user:u.id,p_ban:true,p_reason:$("#br").value.trim()||null,p_hours:$("#bh").value?+$("#bh").value:null});m.remove();toast("Пользователь забанен");loadUsers()}catch(e){}};
+}
+function tierDialog(u){
+  const m=modal(`<h3>Тариф: @${esc(u.username)}</h3>
+    <select id="tt">${TIERS.map(t=>`<option ${t===(u.subscription_tier||"free")?"selected":""}>${t}</option>`).join("")}</select>
+    <select id="td"><option value="">Бессрочно</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="365">365 дней</option></select>
+    <div class="row"><button class="btn pri" id="tok">Выдать</button><button class="btn" id="tno">Отмена</button></div>`);
+  $("#tno").onclick=()=>m.remove();
+  $("#tok").onclick=async()=>{try{await rpc("nx7_admin_set_tier",{p_user:u.id,p_tier:$("#tt").value,p_days:$("#td").value?+$("#td").value:null});m.remove();toast("Тариф обновлён");loadUsers()}catch(e){}};
+}
+
+/* ---------- чаты ---------- */
+let cQ="";
+async function vChats(){
+  $("#view").innerHTML=`<div class="card"><div class="row"><input id="cq" placeholder="Название, @username или ID" value="${esc(cQ)}"><button class="btn pri" id="cs">Найти</button></div></div><div id="cl"></div>`;
+  $("#cs").onclick=()=>{cQ=$("#cq").value.trim();loadChats()};$("#cq").onkeydown=e=>{if(e.key==="Enter")$("#cs").click()};
+  loadChats();
+}
+async function loadChats(){
+  $("#cl").innerHTML='<div class="card muted">Загрузка…</div>';
+  try{
+    const rows=await rpc("nx7_admin_chats",{p_q:cQ,p_limit:60});
+    window._chats=Object.fromEntries(rows.map(c=>[c.id,c]));
+    const T={group:"группа",channel:"канал",bot:"бот"};
+    $("#cl").innerHTML=`<div class="card tw"><table><thead><tr><th>Чат</th><th>Тип</th><th class="hide-s">Участн.</th><th class="hide-s">Сообщ.</th><th></th></tr></thead><tbody>
+      ${rows.map(c=>`<tr><td><b>${esc(c.title||c.username||"Без названия")}</b>${c.is_blocked?` <span class="tag red">блок</span>`:""}<div class="muted small">${esc(c.username?"@"+c.username:c.id)}</div></td>
+        <td>${T[c.type]||esc(c.type)}</td><td class="hide-s">${c.members}</td><td class="hide-s">${c.messages}</td>
+        <td style="text-align:right"><button class="btn sm" onclick="chatMenu('${c.id}')">Действия</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">Ничего не найдено</td></tr>'}</tbody></table></div>`;
+  }catch(e){$("#cl").innerHTML='<div class="card muted">Не удалось загрузить</div>'}
+}
+function chatMenu(id){
+  const c=_chats[id];if(!c)return;
+  const m=modal(`<h3>${esc(c.title||c.username||"Чат")}</h3><div class="muted small">${esc(id)} · участников: ${c.members} · сообщений: ${c.messages}</div>
+    ${c.is_blocked?`<div class="muted small">Заблокирован: ${esc(c.block_reason||"без причины")}</div>`:""}
+    <div class="row">${c.is_blocked?'<button class="btn grn" id="c-un">Разблокировать</button>':'<button class="btn red" id="c-bl">🚫 Заблокировать</button>'}
+      <button class="btn red" id="c-wipe">🧹 Стереть переписку</button>
+      <button class="btn red" id="c-del">🗑 Удалить чат</button></div>`);
+  const run=async(fn,msg)=>{try{await fn();m.remove();toast(msg);loadChats()}catch(e){}};
+  $("#c-un")&&($("#c-un").onclick=()=>run(()=>rpc("nx7_admin_block_chat",{p_chat:id,p_block:false}),"Разблокирован"));
+  $("#c-bl")&&($("#c-bl").onclick=()=>{const r=prompt("Причина блокировки (необязательно):");if(r===null)return;
+    const w=confirm("Заодно стереть всю переписку этого чата?");
+    run(async()=>{await rpc("nx7_admin_block_chat",{p_chat:id,p_block:true,p_reason:r||null});if(w)await rpc("nx7_admin_wipe_chat",{p_chat:id})},w?"Чат заблокирован, переписка стёрта":"Чат заблокирован")});
+  $("#c-wipe").onclick=()=>confirm("Стереть ВСЕ сообщения этого чата? Это необратимо.")&&run(async()=>{const r=await rpc("nx7_admin_wipe_chat",{p_chat:id});toast("Удалено сообщений: "+r.deleted)},"Готово");
+  $("#c-del").onclick=()=>confirm("Удалить чат целиком со всеми сообщениями и участниками?")&&run(()=>rpc("nx7_admin_delete_chat",{p_chat:id}),"Чат удалён");
+}
+
+/* ---------- модерация модулей ботов ---------- */
+let sF="pending";
+async function vBots(){
+  $("#view").innerHTML=`<div class="card"><div class="row"><select id="sf"><option value="pending">⏳ На модерации</option><option value="approved">✅ Одобренные</option><option value="rejected">⛔ Отклонённые</option><option value="">Все</option></select></div></div><div id="sl"></div>`;
+  $("#sf").value=sF;$("#sf").onchange=()=>{sF=$("#sf").value;loadScripts()};loadScripts();
+}
+async function loadScripts(){
+  $("#sl").innerHTML='<div class="card muted">Загрузка…</div>';
+  try{
+    const rows=await rpc("nx7_admin_scripts",{p_status:sF});
+    window._sc=Object.fromEntries(rows.map(x=>[x.id,x]));
+    const T={pending:["amb","на модерации"],approved:["grn","одобрен"],rejected:["red","отклонён"]};
+    $("#sl").innerHTML=rows.map(x=>`<div class="card"><div class="row"><b>${esc(x.name||"Модуль")}</b><span class="tag ${(T[x.status]||[""])[0]}">${(T[x.status]||[0,x.status])[1]}</span><span class="tag">${x.scope==="global"?"глобально":"для бота"}</span><span class="sp" style="flex:1"></span><span class="muted small">${fmt(x.created_at)}</span></div>
+      <div class="muted small">Бот: ${esc(x.bot_title||x.bot_id||"—")}${x.bot_username?" @"+esc(x.bot_username):""} · автор: ${esc(x.owner_username||x.owner_id||"—")} · тип: ${esc(x.kind||"js")}</div>
+      <pre style="max-height:240px;overflow:auto;margin:10px 0;padding:12px;border-radius:12px;background:rgba(0,0,0,.45);font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word">${esc(x.code||"")}</pre>
+      <div class="row">${x.status!=="approved"?`<button class="btn grn sm" onclick="reviewScript('${x.id}','approved','bot')">✅ Одобрить для бота</button><button class="btn grn sm" onclick="reviewScript('${x.id}','approved','global')">🌐 Одобрить глобально</button>`:`<button class="btn sm" onclick="reviewScript('${x.id}','approved',${x.scope==="global"?"'bot'":"'global'"})">${x.scope==="global"?"Сделать только для бота":"Сделать глобальным"}</button>`}
+        ${x.status!=="rejected"?`<button class="btn red sm" onclick="reviewScript('${x.id}','rejected')">⛔ Отклонить</button>`:""}
+        ${x.status!=="pending"?`<button class="btn sm" onclick="reviewScript('${x.id}','pending')">Вернуть на проверку</button>`:""}</div></div>`).join("")||'<div class="card muted">Заявок нет</div>';
+  }catch(e){$("#sl").innerHTML='<div class="card muted">Не удалось загрузить. Выполните SQL: часть 5 (модерация модулей ботов)</div>'}
+}
+async function reviewScript(id,status,scope){
+  try{await rpc("nx7_admin_review_script",{p_id:id,p_status:status,p_scope:scope||null});toast(status==="approved"?"Одобрено":status==="rejected"?"Отклонено":"Возвращено");loadScripts()}catch(e){}
+}
+
+/* ---------- настройки ---------- */
+const SW=[
+  ["registration_enabled","Регистрация","Разрешить создание новых аккаунтов",false],
+  ["login_enabled","Вход","Разрешить вход обычным пользователям (админы входят всегда)",false],
+  ["maintenance","Технические работы","Закрывает вход и регистрацию для всех, кроме админов",true],
+  ["security_mode","🔴 Режим безопасности","Весь мессенджер красный и только для чтения: нельзя писать, удалять сообщения, выходить из чатов, удалять чаты и менять профиль. Админы не ограничены.",true],
+  ["stories_enabled","Истории","Публикация историй (статусов)",false],
+  ["media_enabled","Загрузка файлов","Фото, видео, голосовые, аватарки",false],
+  ["create_chats_enabled","Создание чатов","Новые группы, каналы и боты",false]
+];
+async function vSet(){
+  $("#view").innerHTML='<div class="card muted">Загрузка…</div>';
+  try{
+    settings=await rpc("nx7_admin_settings");
+    $("#view").innerHTML=`<div class="card ${settings.security_mode?"sec-on":""}"><h2>Доступ и безопасность</h2>
+      ${SW.map(([k,t,d,danger])=>`<div class="sw"><div><b>${t}</b><small>${d}</small></div><button class="tg ${danger?"danger":""} ${settings[k]?"on":""}" data-k="${k}" aria-label="${t}"></button></div>`).join("")}</div>
+      <div class="card"><h2>Объявление (баннер для всех)</h2><textarea id="ann" rows="2" placeholder="Например: сегодня в 23:00 плановые работы">${esc(settings.announcement||"")}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn pri" id="annb">Сохранить</button><button class="btn" id="annc">Убрать</button></div></div>
+      <div class="card"><h2>Текст режима безопасности</h2><input id="sect" value="${esc(settings.security_text||"")}"><div class="row" style="margin-top:8px"><button class="btn pri" id="sectb">Сохранить</button></div></div>
+      <div class="card"><h2>Экстренные действия</h2><div class="row"><button class="btn red" id="outall">Завершить сессии всех пользователей</button><button class="btn red" id="stall">Удалить все истории</button></div></div>`;
+    document.querySelectorAll(".tg").forEach(b=>b.onclick=async()=>{
+      const k=b.dataset.k,on=!b.classList.contains("on");
+      if(["security_mode","maintenance","login_enabled"].includes(k)&&on!==(k==="login_enabled")&&!confirm("Применить для всех пользователей сразу?"))return;
+      try{settings=await rpc("nx7_admin_set_setting",{p_key:k,p_value:on});toast("Сохранено");vSet()}catch(e){}});
+    const sv=async(k,v)=>{try{await rpc("nx7_admin_set_setting",{p_key:k,p_value:v});toast("Сохранено")}catch(e){}};
+    $("#annb").onclick=()=>sv("announcement",$("#ann").value.trim());
+    $("#annc").onclick=()=>{$("#ann").value="";sv("announcement","")};
+    $("#sectb").onclick=()=>sv("security_text",$("#sect").value.trim());
+    $("#outall").onclick=async()=>{if(confirm("Все пользователи, кроме вас, будут разлогинены. Продолжить?")){try{await rpc("nx7_admin_logout_all");toast("Сессии завершены")}catch(e){}}};
+    $("#stall").onclick=async()=>{if(confirm("Удалить ВСЕ истории?")){try{await rpc("nx7_admin_clear_stories",{p_user:null});toast("Истории удалены")}catch(e){}}};
+  }catch(e){}
+}
+
+/* ---------- журнал ---------- */
+const ACT={script_approved:"Модуль одобрен",script_rejected:"Модуль отклонён",script_pending:"Модуль на проверку",ban:"Бан",unban:"Снятие бана",tier:"Тариф",grant_admin:"Выдан админ",revoke_admin:"Снят админ",logout:"Завершены сессии",logout_all:"Сессии всех",setting:"Настройка",block_chat:"Блокировка чата",unblock_chat:"Разблокировка чата",wipe_chat:"Очистка чата",delete_chat:"Удаление чата",clear_stories:"Очистка историй"};
+async function vLog(){
+  $("#view").innerHTML='<div class="card muted">Загрузка…</div>';
+  try{
+    const rows=await rpc("nx7_admin_log",{p_limit:200});
+    $("#view").innerHTML=`<div class="card tw"><table><thead><tr><th>Время</th><th>Админ</th><th>Действие</th><th>Цель</th><th class="hide-s">Детали</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td class="small muted">${fmt(r.created_at)}</td><td>${esc(r.admin||"—")}</td><td>${esc(ACT[r.action]||r.action)}</td><td class="small muted" style="word-break:break-all">${esc(r.target||"")}</td><td class="hide-s small muted">${esc(r.details?JSON.stringify(r.details):"")}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Пусто</td></tr>'}</tbody></table></div>`;
+  }catch(e){}
+}
+/* ===== NEXUS Admin v2.8 · расширение: теневой бан, права по чатам, жалобы, боты, массовые действия ===== */
+(()=>{
+Object.assign(TABS,{rep:"Жалобы",abots:"Боты и токены",mass:"Массовые действия"});
+const E=esc;
+show=function(){({dash:vDash2,users:vUsers,chats:vChats,bots:vBots,set:vSet,log:vLog,rep:vRep,abots:vABots,mass:vMass})[tab]()};
+const tgl=(l,id,on)=>`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" id="${id}" ${on?"checked":""} style="width:18px;height:18px"> ${l}</label>`;
+
+/* обзор + расширенная статистика */
+async function vDash2(){
+  await vDash();
+  try{const s=await rpc("nx8_admin_stats2"),k=(n,l)=>`<div class="kpi"><b>${s[n]??0}</b><span>${l}</span></div>`;
+    $("#view").insertAdjacentHTML("beforeend",`<div class="card"><h2>Расширенная статистика</h2><div class="grid">${k("active_24h","Активны за 24 ч")}${k("active_7d","Активны за 7 дн")}${k("shadow","Теневой бан")}${k("restricted","Ограничены в записи")}${k("perms","Правил по чатам")}${k("chats_readonly","Чатов «только чтение»")}${k("linked","Каналов с обсуждением")}${k("polls","Опросов")}${k("votes","Голосов")}${k("tokens","Токенов ботов")}${k("verified","Верифицировано")}${k("reports_new","Новых жалоб")}</div></div>`)}
+  catch(e){$("#view").insertAdjacentHTML("beforeend",`<div class="card muted small">Расширенная статистика недоступна — выполните SQL v2.8 (части 1–4).</div>`)}
+}
+
+/* пользователи: метки и новое меню */
+const lu=loadUsers;
+loadUsers=async function(){
+  await lu();
+  document.querySelectorAll("#ul tbody tr").forEach(tr=>{
+    const b=tr.querySelector("button[onclick^=userMenu]");if(!b)return;const id=b.getAttribute("onclick").match(/'([^']+)'/)[1],u=_users[id];if(!u)return;
+    const td=tr.children[2];let h="";
+    if(u.shadow_ban)h+='<span class="tag amb">👻 теневой</span>';
+    if(u.write_mode==="readonly")h+='<span class="tag red">только чтение</span>';
+    if(u.write_mode==="whitelist")h+='<span class="tag amb">белый список</span>';
+    if(u.verified)h+='<span class="tag grn">✔</span>';
+    td.insertAdjacentHTML("beforeend",h);
+  });
+};
+const um=userMenu;
+userMenu=function(id){
+  um(id);
+  const row=document.querySelector(".modal .box .row");if(!row)return;
+  const b=document.createElement("button");b.className="btn pri";b.textContent="🛠 Профиль, права и теневой бан";
+  b.onclick=()=>{document.querySelector(".modal")?.remove();userPanel(id)};row.prepend(b);
+};
+async function userPanel(id,keep){
+  let d;try{d=await rpc("nx8_admin_user",{p_user:id})}catch(e){return}
+  const p=d.profile;document.querySelector(".modal")?.remove();
+  const mode=p.write_mode||"all";
+  const permOf=c=>c.can_write===true?"1":c.can_write===false?"0":"";
+  const m=modal(`<h3>${E(p.display_name||p.username)} <span class="muted small">@${E(p.username)}</span> ${p.verified?'<span class="tag grn">✔</span>':""}</h3>
+   <div class="muted small">ID ${E(p.id)} · сообщений: ${d.messages} · чатов: ${d.chats.length}</div>
+   <div class="card"><h2>👻 Теневой бан</h2><div class="muted small">Пользователь пишет как обычно, но другие его сообщения не видят. Сам он ничего не замечает.</div>
+     <div class="row" style="margin-top:8px"><span class="tag ${p.shadow_ban?"amb":""}">${p.shadow_ban?"ВКЛЮЧЁН":"выключен"}</span><button class="btn ${p.shadow_ban?"grn":"red"}" id="u-sh">${p.shadow_ban?"Снять теневой бан":"Включить теневой бан"}</button></div></div>
+   <div class="card"><h2>✍️ Где можно писать</h2>
+     <select id="u-wm"><option value="all" ${mode==="all"?"selected":""}>Везде, кроме запрещённых чатов</option><option value="whitelist" ${mode==="whitelist"?"selected":""}>Только в разрешённых чатах (белый список)</option><option value="readonly" ${mode==="readonly"?"selected":""}>Нигде — только чтение</option></select>
+     <div class="muted small" style="margin:6px 0">Ниже для каждого чата можно задать: по умолчанию / можно / нельзя. Действует сразу на сервере — и в группах, и в каналах, и в личных чатах, и у ботов.</div>
+     <div style="max-height:250px;overflow:auto">${d.chats.map(c=>`<div class="row" style="margin:4px 0"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${E(c.title||c.id)} <span class="muted small">${E(c.type)}${c.role&&c.role!=="member"?" · "+E(c.role):""}${c.is_blocked?" · блок":""}</span></span>
+       <select data-c="${c.id}" class="u-perm"><option value="">по умолчанию</option><option value="1" ${permOf(c)==="1"?"selected":""}>✅ можно</option><option value="0" ${permOf(c)==="0"?"selected":""}>⛔ нельзя</option></select></div>`).join("")||'<div class="muted small">Нет чатов</div>'}</div>
+     <div class="row" style="margin-top:8px"><input id="u-cid" placeholder="ID другого чата / бота"><select id="u-cv"><option value="1">✅ можно</option><option value="0">⛔ нельзя</option></select><button class="btn sm" id="u-add">Добавить</button></div></div>
+   ${d.bans.length?`<div class="card"><h2>Баны в чатах</h2>${d.bans.map(b=>`<div class="row" style="margin:4px 0"><span style="flex:1">${E(b.title||b.chat_id)}</span><button class="btn sm grn u-unban" data-c="${b.chat_id}">Снять</button></div>`).join("")}</div>`:""}
+   <div class="card"><h2>Прочее</h2>${tgl("Верифицирован (галочка)","u-ver",p.verified)}<textarea id="u-note" placeholder="Заметка администратора (видна только вам)" rows="2" style="width:100%">${E(p.admin_note||"")}</textarea>
+     <div class="row" style="margin-top:8px"><button class="btn" id="u-save">Сохранить</button><button class="btn" id="u-oth">Бан / тариф / сессии…</button><button class="btn" id="u-x">Закрыть</button></div></div>`);
+  const reload=()=>userPanel(id);
+  const act=async(fn,msg)=>{try{await fn();toast(msg);reload();loadUsers()}catch(e){}};
+  $("#u-sh").onclick=()=>act(()=>rpc("nx8_admin_set_shadow",{p_user:id,p_on:!p.shadow_ban}),p.shadow_ban?"Теневой бан снят":"Теневой бан включён");
+  $("#u-wm").onchange=()=>act(()=>rpc("nx8_admin_set_write_mode",{p_user:id,p_mode:$("#u-wm").value}),"Режим обновлён");
+  m.querySelectorAll(".u-perm").forEach(s=>s.onchange=()=>act(()=>rpc("nx8_admin_set_perm",{p_user:id,p_chat:s.dataset.c,p_can_write:s.value===""?null:s.value==="1"}),"Правило сохранено"));
+  $("#u-add").onclick=()=>{const c=$("#u-cid").value.trim();if(!c)return;act(()=>rpc("nx8_admin_set_perm",{p_user:id,p_chat:c,p_can_write:$("#u-cv").value==="1"}),"Правило добавлено")};
+  m.querySelectorAll(".u-unban").forEach(b=>b.onclick=()=>act(()=>rpc("nx8_admin_kick",{p_chat:b.dataset.c,p_user:id,p_ban:false}),"Бан в чате снят"));
+  $("#u-save").onclick=()=>act(()=>rpc("nx8_admin_user_flags",{p_user:id,p_verified:$("#u-ver").checked,p_note:$("#u-note").value}),"Сохранено");
+  $("#u-oth").onclick=()=>{m.remove();um(id)};$("#u-x").onclick=()=>m.remove();
+}
+
+/* чаты: расширенная панель */
+const lc=loadChats;
+loadChats=async function(){
+  await lc();
+  document.querySelectorAll("#cl tbody tr").forEach(tr=>{
+    const b=tr.querySelector("button[onclick^=chatMenu]");if(!b)return;const id=b.getAttribute("onclick").match(/'([^']+)'/)[1],c=_chats[id];if(!c)return;
+    const nb=document.createElement("button");nb.className="btn sm pri";nb.style.marginRight="6px";nb.textContent="Панель";nb.onclick=()=>chatPanel(id);b.before(nb);
+    let h="";if(c.read_only)h+=' <span class="tag amb">только чтение</span>';if(c.verified)h+=' <span class="tag grn">✔</span>';if(c.linked_group_id)h+=' <span class="tag">💬</span>';
+    tr.querySelector("td b").insertAdjacentHTML("afterend",h);
+  });
+};
+async function chatPanel(id){
+  let d;try{d=await rpc("nx8_admin_chat",{p_chat:id})}catch(e){return}
+  document.querySelector(".modal")?.remove();const c=d.chat;
+  const m=modal(`<h3>${E(c.title||c.username||"Чат")} <span class="muted small">${E(c.type)}</span> ${c.is_blocked?'<span class="tag red">заблокирован</span>':""}</h3>
+   <div class="muted small">${E(c.id)} · участников: ${d.members.length}${d.members.length>=200?"+":""} · сообщений: ${d.messages} · опросов: ${d.polls} · ботов: ${d.bots.length}</div>
+   <div class="card"><h2>Состояние</h2>${c.is_blocked?`<div class="muted small">Причина: ${E(c.block_reason||"не указана")}. Пользователи видят только плашку «Этот чат был заблокирован за нарушения правил платформы».</div><button class="btn grn" id="k-un" style="margin-top:8px">Разблокировать</button>`:`<button class="btn red" id="k-bl">🚫 Заблокировать (скрыть переписку от всех)</button>`}
+     <div class="row" style="margin-top:8px"><button class="btn red" id="k-wipe">🧹 Стереть переписку</button><button class="btn red" id="k-del">🗑 Удалить чат</button></div></div>
+   <div class="card"><h2>Настройки</h2>${tgl("Только чтение (пишут лишь владелец и админы)","k-ro",c.read_only)}${tgl("Верифицирован (галочка)","k-ver",c.verified)}${tgl("Скрыть из поиска","k-hid",c.hidden_in_search)}${tgl("Запретить пересылку и копирование","k-nf",c.no_forwards)}
+     ${c.type==="channel"?`<div class="row"><input id="k-lg" placeholder="ID группы обсуждения (пусто — отвязать)" value="${E(c.linked_group_id||"")}"></div>`:""}
+     <button class="btn pri" id="k-save" style="margin-top:8px">Сохранить настройки</button></div>
+   <div class="card"><h2>Участники (${d.members.length})</h2><div style="max-height:260px;overflow:auto">${d.members.map(x=>`<div class="row" style="margin:4px 0"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${E(x.name||x.id)} <span class="muted small">@${E(x.username||"")} ${x.role!=="member"?"· "+E(x.role):""}</span> ${x.shadow?'<span class="tag amb">👻</span>':""}${x.can_write===false?'<span class="tag red">нельзя писать</span>':""}</span>
+     <button class="btn sm k-w" data-u="${x.id}" data-w="${x.can_write===false?"1":"0"}">${x.can_write===false?"✅ Разрешить":"🔇 Запретить писать"}</button><button class="btn sm red k-k" data-u="${x.id}">Кик</button><button class="btn sm red k-b" data-u="${x.id}">Бан</button></div>`).join("")||'<div class="muted small">Пусто</div>'}</div></div>
+   <div class="card"><h2>Последние сообщения</h2><div id="k-msgs" class="muted small">Загрузка…</div></div>
+   <div class="row"><button class="btn" id="k-x">Закрыть</button></div>`);
+  const reload=()=>chatPanel(id),act=async(fn,msg)=>{try{await fn();toast(msg);reload();loadChats()}catch(e){}};
+  $("#k-x").onclick=()=>m.remove();
+  $("#k-un")&&($("#k-un").onclick=()=>act(()=>rpc("nx7_admin_block_chat",{p_chat:id,p_block:false}),"Разблокирован"));
+  $("#k-bl")&&($("#k-bl").onclick=()=>{const r=prompt("Причина блокировки (видна только админам):");if(r===null)return;act(()=>rpc("nx7_admin_block_chat",{p_chat:id,p_block:true,p_reason:r||null}),"Чат заблокирован")});
+  $("#k-wipe").onclick=()=>confirm("Стереть ВСЕ сообщения? Необратимо.")&&act(()=>rpc("nx7_admin_wipe_chat",{p_chat:id}),"Переписка стёрта");
+  $("#k-del").onclick=()=>confirm("Удалить чат целиком?")&&(async()=>{try{await rpc("nx7_admin_delete_chat",{p_chat:id});m.remove();toast("Чат удалён");loadChats()}catch(e){}})();
+  $("#k-save").onclick=()=>{const p={read_only:$("#k-ro").checked,verified:$("#k-ver").checked,hidden_in_search:$("#k-hid").checked,no_forwards:$("#k-nf").checked};if($("#k-lg"))p.linked_group_id=$("#k-lg").value.trim();act(()=>rpc("nx8_admin_chat_flags",{p_chat:id,p_patch:p}),"Настройки сохранены")};
+  m.querySelectorAll(".k-w").forEach(b=>b.onclick=()=>act(()=>rpc("nx8_admin_set_perm",{p_user:b.dataset.u,p_chat:id,p_can_write:b.dataset.w==="1"?null:false}),"Готово"));
+  m.querySelectorAll(".k-k").forEach(b=>b.onclick=()=>confirm("Исключить участника?")&&act(()=>rpc("nx8_admin_kick",{p_chat:id,p_user:b.dataset.u,p_ban:false}),"Исключён"));
+  m.querySelectorAll(".k-b").forEach(b=>b.onclick=()=>confirm("Забанить участника в этом чате?")&&act(()=>rpc("nx8_admin_kick",{p_chat:id,p_user:b.dataset.u,p_ban:true}),"Забанен в чате"));
+  rpc("nx8_admin_messages",{p_chat:id,p_limit:30}).then(r=>{const box=$("#k-msgs");if(!box)return;
+    box.innerHTML=r.map(x=>`<div class="row" style="margin:4px 0;align-items:flex-start"><span style="flex:1"><b>${E(x.name||"—")}</b> <span class="muted">${fmt(x.at)}</span><br>${E(x.text||"(медиа)")}</span><button class="btn sm red k-dm" data-m="${x.id}">✕</button></div>`).join("")||"Сообщений нет";
+    box.querySelectorAll(".k-dm").forEach(b=>b.onclick=async()=>{try{await rpc("nx8_admin_delete_message",{p_msg:b.dataset.m});b.closest(".row").remove();toast("Сообщение удалено")}catch(e){}})}).catch(()=>{});
+}
+const cm=chatMenu;
+chatMenu=function(id){const c=_chats[id];if(c)chatPanel(id);else cm(id)};
+
+/* жалобы */
+let rF="new";
+async function vRep(){
+  $("#view").innerHTML=`<div class="card"><div class="row"><select id="rf"><option value="new">🆕 Новые</option><option value="done">✅ Обработанные</option><option value="all">Все</option></select></div></div><div id="rl"></div>`;
+  $("#rf").value=rF;$("#rf").onchange=()=>{rF=$("#rf").value;load()};
+  async function load(){
+    $("#rl").innerHTML='<div class="card muted">Загрузка…</div>';
+    try{const rows=await rpc("nx8_admin_reports",{p_status:rF});
+      $("#rl").innerHTML=rows.map(r=>`<div class="card"><div class="row"><b style="flex:1">${E(r.title||r.target)}</b><span class="tag ${r.status==="new"?"amb":"grn"}">${E(r.status)}</span></div>
+        <div class="muted small">${E(r.kind)} · от ${E(r.reporter||"—")} · ${fmt(r.at)}</div><p>${E(r.reason||"без описания")}</p>
+        <div class="row">${r.kind!=="user"?`<button class="btn sm" onclick="chatPanel('${E(r.target)}')">Открыть чат</button><button class="btn sm red r-bl" data-t="${E(r.target)}" data-id="${r.id}">🚫 Заблокировать</button>`:""}<button class="btn sm grn r-ok" data-id="${r.id}">Обработано</button><button class="btn sm r-no" data-id="${r.id}">Отклонить</button></div></div>`).join("")||'<div class="card muted">Жалоб нет</div>';
+      document.querySelectorAll(".r-ok").forEach(b=>b.onclick=async()=>{try{await rpc("nx8_admin_report_set",{p_id:b.dataset.id,p_status:"done"});load()}catch(e){}});
+      document.querySelectorAll(".r-no").forEach(b=>b.onclick=async()=>{try{await rpc("nx8_admin_report_set",{p_id:b.dataset.id,p_status:"rejected"});load()}catch(e){}});
+      document.querySelectorAll(".r-bl").forEach(b=>b.onclick=async()=>{const why=prompt("Причина блокировки:");if(why===null)return;try{await rpc("nx7_admin_block_chat",{p_chat:b.dataset.t,p_block:true,p_reason:why||null});await rpc("nx8_admin_report_set",{p_id:b.dataset.id,p_status:"done"});toast("Чат заблокирован");load()}catch(e){}});
+    }catch(e){$("#rl").innerHTML='<div class="card muted">Не удалось загрузить (SQL v2.8, часть 4?)</div>'}
+  }
+  load();
+}
+window.chatPanel=chatPanel;
+
+/* боты и токены */
+async function vABots(){
+  $("#view").innerHTML='<div class="card muted">Загрузка…</div>';
+  try{const rows=await rpc("nx8_admin_bots");
+    $("#view").innerHTML=`<div class="card tw"><table><thead><tr><th>Бот</th><th>Владелец</th><th>Команд</th><th>API</th><th></th></tr></thead><tbody>${rows.map(b=>`<tr><td><b>${E(b.title)}</b>${b.is_blocked?' <span class="tag red">блок</span>':""}<div class="muted small">@${E(b.username||"")}</div></td><td>${E(b.owner||"—")}</td><td>${b.commands}</td>
+      <td>${b.has_token?'<span class="tag grn">токен</span>':'<span class="tag">нет</span>'}${b.webhook?`<div class="muted small" style="max-width:160px;overflow:hidden;text-overflow:ellipsis">${E(b.webhook)}</div>`:""}${b.pending?`<div class="muted small">очередь: ${b.pending}</div>`:""}</td>
+      <td style="text-align:right"><button class="btn sm" onclick="chatPanel('${b.id}')">Панель</button> ${b.has_token?`<button class="btn sm red ab-rev" data-id="${b.id}">Отозвать токен</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Ботов нет</td></tr>'}</tbody></table></div>`;
+    document.querySelectorAll(".ab-rev").forEach(b=>b.onclick=async()=>{if(!confirm("Отозвать токен? Внешний бот перестанет работать."))return;try{await rpc("nx8_admin_revoke_token",{p_bot:b.dataset.id});toast("Токен отозван");vABots()}catch(e){}});
+  }catch(e){$("#view").innerHTML='<div class="card muted">Не удалось загрузить (SQL v2.8?)</div>'}
+}
+
+/* массовые действия */
+let mk="users";
+async function vMass(){
+  $("#view").innerHTML=`<div class="card"><h2>Массовые действия</h2><div class="row"><select id="mk"><option value="users">Пользователи</option><option value="chats">Чаты и каналы</option></select><input id="mq" placeholder="Поиск"><button class="btn pri" id="ms">Найти</button></div></div><div id="ml"></div>`;
+  $("#mk").value=mk;$("#mk").onchange=()=>{mk=$("#mk").value;find()};$("#ms").onclick=find;$("#mq").onkeydown=e=>{if(e.key==="Enter")find()};
+  async function find(){
+    const q=$("#mq").value.trim();$("#ml").innerHTML='<div class="card muted">Загрузка…</div>';
+    try{const rows=mk==="users"?await rpc("nx7_admin_users",{p_q:q,p_limit:100,p_offset:0}):await rpc("nx7_admin_chats",{p_q:q,p_limit:100});
+      const acts=mk==="users"?[["shadow","👻 Теневой бан"],["unshadow","Снять теневой бан"],["ban","⛔ Забанить"],["unban","Снять бан"],["verify","✔ Верифицировать"]]:[["block","🚫 Заблокировать"],["unblock","Разблокировать"],["readonly","Только чтение"],["writable","Снять «только чтение»"],["wipe","🧹 Стереть переписку"]];
+      $("#ml").innerHTML=`<div class="card"><div class="row"><label class="row"><input type="checkbox" id="mall" style="width:18px;height:18px"> Выбрать всех</label><select id="ma">${acts.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join("")}</select><input id="mr" placeholder="Причина (необязательно)"><button class="btn red" id="mgo">Применить</button></div></div>
+        <div class="card" style="max-height:60vh;overflow:auto">${rows.map(r=>`<label class="row" style="margin:5px 0"><input type="checkbox" class="mc" value="${r.id}" style="width:18px;height:18px"><span><b>${E(mk==="users"?(r.display_name||r.username):(r.title||r.username||r.id))}</b> <span class="muted small">${mk==="users"?"@"+E(r.username):E(r.type)}</span></span></label>`).join("")||'<span class="muted">Ничего не найдено</span>'}</div>`;
+      $("#mall").onchange=()=>document.querySelectorAll(".mc").forEach(c=>c.checked=$("#mall").checked);
+      $("#mgo").onclick=async()=>{const ids=[...document.querySelectorAll(".mc:checked")].map(c=>c.value);if(!ids.length){toast("Ничего не выбрано");return}
+        if(!confirm("Применить к выбранным ("+ids.length+")?"))return;
+        try{const r=await rpc("nx8_admin_bulk",{p_kind:mk,p_action:$("#ma").value,p_ids:ids,p_reason:$("#mr").value||null});toast("Готово: "+r.count)}catch(e){}};
+    }catch(e){$("#ml").innerHTML='<div class="card muted">Не удалось загрузить</div>'}
+  }
+  find();
+}
+})();
+
+
+boot();
+</script>
+</body>
+</html>
